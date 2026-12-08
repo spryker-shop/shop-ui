@@ -12,6 +12,8 @@ use SprykerShop\Shared\ShopUi\ShopUiConstants;
 
 class ShopUiConfig extends AbstractBundleConfig
 {
+    protected const int DEFERRED_INCLUDE_BATCH_SIZE = 20;
+
     /**
      * Specification:
      * - Reads a single configuration value by its full setting key.
@@ -100,5 +102,37 @@ class ShopUiConfig extends AbstractBundleConfig
     public function isQaAttributesEnabled(): bool
     {
         return $this->get(ShopUiConstants::IS_QA_ATTRIBUTES_ENABLED, true);
+    }
+
+    /**
+     * Specification:
+     * - Returns true to add the `X-Memo-Debug` header to a response that evaluated memoized includes: the held list the
+     *   request sent, per include the kept and rendered fragments with the rendered hashes when few, the includes
+     *   rendered every time because their hash subject exposes no value, the calls whose `fragment` key cannot apply,
+     *   the wanted list the request sent, per deferred call the eager, deferred and resolved counts, per lazy include
+     *   the eager and lazy counts with the eager limit and the viewport height it was raised by, the deferral options
+     *   that are not numbers, and the calls rendered at once with the reason. Calls are named by template and line
+     *   where no component id applies.
+     * - Reads `SHOP_UI:IS_MEMOIZED_INCLUDE_DEBUG_HEADER_ENABLED`, defaults to the development mode.
+     *
+     * @api
+     */
+    public function isMemoizedIncludeDebugHeaderEnabled(): bool
+    {
+        return $this->get(ShopUiConstants::IS_MEMOIZED_INCLUDE_DEBUG_HEADER_ENABLED, $this->isDevelopmentMode());
+    }
+
+    /**
+     * Specification:
+     * - Returns how many memoized fragments the page asks the address of an answer to complete in one request when it
+     *   loads the deferred includes or the lazy fragments of that answer.
+     * - A value below 1 is read as 1.
+     * - Applies to a call that does not set `fragment: { defer: { batch: N } }` or `fragment: { lazy: { batch: N } }`.
+     *
+     * @api
+     */
+    public function getDeferredIncludeBatchSize(): int
+    {
+        return static::DEFERRED_INCLUDE_BATCH_SIZE;
     }
 }

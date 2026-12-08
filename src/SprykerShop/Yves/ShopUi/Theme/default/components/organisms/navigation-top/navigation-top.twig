@@ -67,7 +67,7 @@
         {% if data.withSeparators %}<li class="menu__separator"></li>{% endif %}
 
         {% block multiCart %}
-            <li class="menu__item menu__item--has-children-dropdown">
+            <li class="menu__item menu__item--has-children-dropdown" data-out-of-band-target="mini-cart">
                 {% widget 'MiniCartWidget' args [cartQuantity] with {
                     data: {
                         isAjaxMode: data.isAjaxMode,

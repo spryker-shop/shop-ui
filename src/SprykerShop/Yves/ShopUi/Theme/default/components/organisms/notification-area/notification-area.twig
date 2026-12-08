@@ -13,6 +13,7 @@
     flashMessagesInfo: app.session.flashbag.get('flash.messages.info'),
     flashMessagesSuccess: app.session.flashbag.get('flash.messages.success'),
     flashMessagesError: app.session.flashbag.get('flash.messages.error'),
+    areMessagesPersistent: false,
 } %}
 
 {% set messages = data.messages | merge(data.flashMessagesInfo) %}
@@ -28,6 +29,9 @@
                 data: {
                     text: message,
                 },
+                attributes: {
+                    persistent: data.areMessagesPersistent,
+                },
             } only %}
         {% endfor %}
 
@@ -36,6 +40,9 @@
                 data: {
                     action: 'success',
                     text: message,
+                },
+                attributes: {
+                    persistent: data.areMessagesPersistent,
                 },
             } only %}
         {% endfor %}
@@ -46,6 +53,9 @@
                     action: 'warning',
                     text: message,
                 },
+                attributes: {
+                    persistent: data.areMessagesPersistent,
+                },
             } only %}
         {% endfor %}
 
@@ -54,6 +64,9 @@
                 data: {
                     action: 'alert',
                     text: message,
+                },
+                attributes: {
+                    persistent: data.areMessagesPersistent,
                 },
             } only %}
         {% endfor %}

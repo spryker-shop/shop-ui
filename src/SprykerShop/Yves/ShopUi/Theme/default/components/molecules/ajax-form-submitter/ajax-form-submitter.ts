@@ -32,6 +32,8 @@ const AJAX_FORM_DATA_URL_BUILDER = 'data-form-data-url-builder';
  */
 const AJAX_FORM_DATA_URL_BUILDER_SKIP_FIELD = 'data-form-data-url-builder-skip-field';
 
+export const EVENT_AJAX_FORM_SUBMIT = 'ajax-form-submit';
+
 interface SubmitProps {
     form: HTMLFormElement;
     trigger: HTMLButtonElement | HTMLInputElement;
@@ -39,6 +41,7 @@ interface SubmitProps {
 
 export default class AjaxFormSubmitter extends Component {
     protected provider: AjaxProvider;
+    protected parentListeners: AbortController | null = null;
 
     protected init(): void {
         this.provider = <AjaxProvider>document.querySelector(`.${this.providerClassName}`);
@@ -46,9 +49,25 @@ export default class AjaxFormSubmitter extends Component {
         this.mapEvents();
     }
 
+    connectedCallback(): void {
+        if (this.isMounted && !this.parentListeners) {
+            this.mapEvents();
+        }
+    }
+
+    disconnectedCallback(): void {
+        this.parentListeners?.abort();
+        this.parentListeners = null;
+    }
+
     protected mapEvents(): void {
+        this.parentListeners?.abort();
+        this.parentListeners = new AbortController();
+
         for (const event of this.eventName.split(':')) {
-            this.parentElement?.addEventListener(event, (_event: Event) => this.onEvent(_event));
+            this.parentElement?.addEventListener(event, (_event: Event) => this.onEvent(_event), {
+                signal: this.parentListeners.signal,
+            });
         }
     }
 
@@ -63,6 +82,7 @@ export default class AjaxFormSubmitter extends Component {
         }
 
         event.preventDefault();
+        trigger.dispatchEvent(new CustomEvent(EVENT_AJAX_FORM_SUBMIT, { bubbles: true }));
 
         if (this.asProviderTrigger) {
             this.provider.fetch();

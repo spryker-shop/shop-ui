@@ -55,4 +55,16 @@ interface ShopUiConstants
      * @var string
      */
     public const string IS_QA_ATTRIBUTES_ENABLED = 'SHOP_UI:IS_QA_ATTRIBUTES_ENABLED';
+
+    /**
+     * Specification:
+     * - When enabled, a response that evaluated memoized includes carries the `X-Memo-Debug` header: the held and
+     *   wanted lists the request sent, per include the kept and rendered fragments, the includes rendered every time
+     *   because their hash subject exposes no value, the calls whose `fragment` key cannot apply, and per deferred
+     *   call how it was answered.
+     * - Defaults to the development mode.
+     *
+     * @api
+     */
+    public const string IS_MEMOIZED_INCLUDE_DEBUG_HEADER_ENABLED = 'SHOP_UI:IS_MEMOIZED_INCLUDE_DEBUG_HEADER_ENABLED';
 }

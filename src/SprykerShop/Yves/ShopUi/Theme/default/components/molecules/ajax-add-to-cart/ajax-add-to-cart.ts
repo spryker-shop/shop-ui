@@ -49,6 +49,16 @@ export default class AjaxAddToCart extends Component {
             });
             document.dispatchEvent(cartCounterCustomEvent);
 
+            if (parsedResponse.fragments) {
+                const { applyOutOfBandFragments } = await import(
+                    /* webpackMode: "lazy" */
+                    /* webpackChunkName: "ajax-renderer" */
+                    'ShopUi/models/fragments'
+                );
+
+                applyOutOfBandFragments(parsedResponse.fragments);
+            }
+
             if (this.eventRevealer) {
                 document.dispatchEvent(new CustomEvent(this.eventRevealer));
             }
@@ -57,9 +67,6 @@ export default class AjaxAddToCart extends Component {
         }
     }
 
-    /**
-     * Gets event which should be dispatched after the fetch operation.
-     */
     get eventRevealer(): string | null {
         return this.getAttribute('event-revealer');
     }

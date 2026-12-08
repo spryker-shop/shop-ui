@@ -1,56 +1,28 @@
 import Component from '../../../models/component';
 
 export default class SimpleCarousel extends Component {
-    /**
-     * Switches a slide to a previous one.
-     */
     triggerPrev: HTMLElement;
 
-    /**
-     * Switches a slide to a next one.
-     */
     triggerNext: HTMLElement;
 
-    /**
-     * The current slider.
-     */
     slider: HTMLElement;
 
-    /**
-     * The number of the slides.
-     */
     slidesCount: number;
 
-    /**
-     * The slider width.
-     */
     slideWidth: number;
 
-    /**
-     * Thr dot-switch elements below the slides.
-     */
     dots: HTMLElement[];
 
-    /**
-     * The number of views.
-     */
     viewsCount: number;
 
-    /**
-     * The index of the active slide.
-     */
     viewCurrentIndex = 0;
 
-    /**
-     * Dot element selector.
-     */
     readonly dotSelector: string;
 
-    /**
-     * Dot element "is current" modifier.
-     */
     readonly dotCurrentModifier: string;
     protected fullSliderWidth = 100;
+    protected resizeObserver: ResizeObserver;
+    protected boundDots = new WeakSet<HTMLElement>();
 
     constructor() {
         super();
@@ -69,30 +41,28 @@ export default class SimpleCarousel extends Component {
         this.triggerPrev = <HTMLElement>this.getElementsByClassName(`${this.jsName}__prev`)[0];
         this.triggerNext = <HTMLElement>this.getElementsByClassName(`${this.jsName}__next`)[0];
         this.slider = <HTMLElement>this.getElementsByClassName(`${this.jsName}__slider`)[0];
-        this.slideWidth = this.fullSliderWidth / this.slidesToShow;
-        this.dots = <HTMLElement[]>Array.from(this.getElementsByClassName(this.dotSelector));
-        this.viewsCount = this.getViewsCount();
+        this.measureViews();
 
         this.mapEvents();
     }
 
-    /**
-     * Gets the number of slides.
-     */
     getViewsCount(): number {
-        return Math.ceil((this.slidesCount - this.slidesToShow) / this.slidesToScroll) + 1;
+        return Math.ceil((this.slidesCount - this.getShownSlidesCount()) / this.slidesToScroll) + 1;
     }
 
     protected mapEvents(): void {
         this.triggerPrev.addEventListener('click', (event: Event) => this.onPrevClick(event));
         this.triggerNext.addEventListener('click', (event: Event) => this.onNextClick(event));
-        this.dots.forEach((dot: HTMLElement) => {
-            dot.addEventListener('click', (event: Event) => this.onDotClick(event));
-        });
+
+        if (this.isNewCarouselRenderingEnabled) {
+            this.resizeObserver = new ResizeObserver(() => this.onResize());
+            this.resizeObserver.observe(this);
+        }
     }
 
     protected onPrevClick(event: Event): void {
         event.preventDefault();
+        this.measureViews();
         this.loadPrevViewIndex();
         this.slide();
         this.updateCurrentDot();
@@ -100,6 +70,7 @@ export default class SimpleCarousel extends Component {
 
     protected onNextClick(event: Event): void {
         event.preventDefault();
+        this.measureViews();
         this.loadNextViewIndex();
         this.slide();
         this.updateCurrentDot();
@@ -107,14 +78,50 @@ export default class SimpleCarousel extends Component {
 
     protected onDotClick(event: Event): void {
         event.preventDefault();
+        this.measureViews();
         this.loadViewIndexFromDot(<HTMLElement>event.target);
         this.slide();
         this.updateCurrentDot();
     }
 
-    /**
-     * Switches the current slide to the previous one.
-     */
+    protected onResize(): void {
+        this.measureViews();
+        this.slide();
+        this.updateCurrentDot();
+    }
+
+    disconnectedCallback(): void {
+        this.resizeObserver?.disconnect();
+    }
+
+    connectedCallback(): void {
+        this.resizeObserver?.observe(this);
+    }
+
+    protected measureViews(): void {
+        this.slidesCount = this.getElementsByClassName(`${this.jsName}__slide`).length;
+        this.bindDots();
+        this.slideWidth = this.fullSliderWidth / this.getShownSlidesCount();
+        this.viewsCount = this.getViewsCount();
+        this.viewCurrentIndex = Math.max(0, Math.min(this.viewCurrentIndex, this.viewsCount - 1));
+    }
+
+    protected bindDots(): void {
+        this.dots = <HTMLElement[]>Array.from(this.getElementsByClassName(this.dotSelector));
+        this.dots
+            .filter((dot: HTMLElement) => !this.boundDots.has(dot))
+            .forEach((dot: HTMLElement) => {
+                dot.addEventListener('click', (event: Event) => this.onDotClick(event));
+                this.boundDots.add(dot);
+            });
+    }
+
+    protected getShownSlidesCount(): number {
+        const measuredSlidesCount = this.isNewCarouselRenderingEnabled ? this.measureShownSlidesCount() : 0;
+
+        return measuredSlidesCount > 0 ? measuredSlidesCount : this.slidesToShow;
+    }
+
     loadPrevViewIndex(): void {
         this.viewCurrentIndex = this.viewCurrentIndex - 1;
 
@@ -123,9 +130,6 @@ export default class SimpleCarousel extends Component {
         }
     }
 
-    /**
-     * Switches the current slide to the next one.
-     */
     loadNextViewIndex(): void {
         this.viewCurrentIndex = this.viewCurrentIndex + 1;
 
@@ -134,10 +138,6 @@ export default class SimpleCarousel extends Component {
         }
     }
 
-    /**
-     * Switches to the slide based on the provided dot element.
-     * @param dot HTMLElement corresponding to the new target slide that has to be loaded.
-     */
     loadViewIndexFromDot(dot: HTMLElement): void {
         this.viewCurrentIndex = this.dots.indexOf(dot);
 
@@ -146,9 +146,6 @@ export default class SimpleCarousel extends Component {
         }
     }
 
-    /**
-     * Performs sliding of slider items.
-     */
     slide(): void {
         let slidesToSlide = this.slidesToScroll * this.viewCurrentIndex;
 
@@ -160,22 +157,16 @@ export default class SimpleCarousel extends Component {
         this.slider.style.transform = `translateX(${offset}%)`;
     }
 
-    /**
-     * Toggles the active class and the modifier on the current dot.
-     */
     updateCurrentDot(): void {
         if (this.dots.length === 0) {
             return;
         }
 
-        this.querySelector(`.${this.dotSelector}.${this.dotCurrentModifier}`).classList.remove(this.dotCurrentModifier);
+        const currentDot = this.dots[Math.min(this.viewCurrentIndex, this.dots.length - 1)];
 
-        this.dots[this.viewCurrentIndex].classList.add(this.dotCurrentModifier);
+        this.dots.forEach((dot: HTMLElement) => dot.classList.toggle(this.dotCurrentModifier, dot === currentDot));
     }
 
-    /**
-     * Gets the number of slides to be shown.
-     */
     get slidesToShow(): number {
         if (!this.isNewCarouselRenderingEnabled) {
             return parseInt(this.getAttribute('slides-to-show'));
@@ -188,9 +179,16 @@ export default class SimpleCarousel extends Component {
         return parseInt(this.getAttribute('mobile-slides-to-show'));
     }
 
-    /**
-     * Gets the number of slides to be scrolled by an interaction.
-     */
+    protected measureShownSlidesCount(): number {
+        const slide = <HTMLElement>this.getElementsByClassName(`${this.jsName}__slide`)[0];
+
+        if (!this.slider || !slide || slide.offsetWidth === 0) {
+            return 0;
+        }
+
+        return Math.max(1, Math.round(this.slider.offsetWidth / slide.offsetWidth));
+    }
+
     get slidesToScroll(): number {
         return parseInt(this.getAttribute('slides-to-scroll') || '0');
     }

@@ -50,7 +50,7 @@
                 },
             } only %}
                 {% block multiCart %}
-                    <li class="menu__item">
+                    <li class="menu__item" data-out-of-band-target="mini-cart-counter">
                         {% widget 'MiniCartWidget' args [cartQuantity] with {
                             data: {
                                 isAjaxMode: embed.isAjaxMode,

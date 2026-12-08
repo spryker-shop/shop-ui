@@ -22,6 +22,8 @@ class ShopUiTwigPlugin extends AbstractPlugin implements TwigPluginInterface
      * - Extends Twig environment with functions `publicPath`, `qa`, `qa_*`, `model`, `atom`, `molecule`, `organism`, `template`, `view` and filter `trimLocale`.
      * - Also provides function `configurationValue` to retrieve any module configuration value in storefront.
      * - Also provides function `configurationValues` to retrieve all module configuration values under a key prefix in storefront.
+     * - Also provides the request-scoped global state: functions `setGlobalState`, `getGlobalState`, `getGlobalStateByName` and the global variable `globalState`.
+     * - A template of a module that also supports an older ShopUi reads the global state through `globalState.getByName(name) ?? default`, which compiles without it.
      *
      * @api
      *
@@ -33,9 +35,12 @@ class ShopUiTwigPlugin extends AbstractPlugin implements TwigPluginInterface
     public function extend(Environment $twig, ContainerInterface $container): Environment
     {
         $twig->addExtension($this->getFactory()->createShopUiTwigExtension());
+        $twig->addExtension($this->getFactory()->createMemoizedIncludeTwigExtension($container));
         $twig->addFunction($this->getFactory()->createConfigurationValueTwigFunction());
         $twig->addFunction($this->getFactory()->createConfigurationValuesTwigFunction());
 
-        return $twig;
+        return $this->getFactory()
+            ->createGlobalStateTwigExtender($container)
+            ->extend($twig);
     }
 }

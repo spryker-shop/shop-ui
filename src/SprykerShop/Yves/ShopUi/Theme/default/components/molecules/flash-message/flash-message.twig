@@ -12,6 +12,10 @@
     icon: null
 } %}
 
+{% define attributes = {
+    persistent: false,
+} %}
+
 {% set modifiers = [data.action] | merge(modifiers | default([])) %}
 
 {% set iconActionName = data.action is empty ? 'action-default' : 'action-' ~ data.action %}
@@ -38,7 +42,12 @@
             class: 'col col--sm-1',
             data: {
                 name: 'times'
-            }
+            },
+            attributes: {
+                role: 'button',
+                tabindex: 0,
+                'aria-label': 'global.close' | trans,
+            },
         } only %}
     </div>
 {% endblock %}

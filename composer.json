@@ -5,9 +5,12 @@
     "license": "proprietary",
     "require": {
         "php": ">=8.3",
+        "spryker/container": "^1.1.0",
+        "spryker/event-dispatcher-extension": "^1.0.0",
         "spryker/form-extension": "^1.0.0",
         "spryker/kernel": "^3.83.0",
         "spryker/locale": "^3.0.0 || ^4.0.0",
+        "spryker/log": "^3.0.0",
         "spryker/store": "^1.19.0",
         "spryker/symfony": "^3.0.0",
         "spryker/transfer": "^3.25.0",
@@ -22,7 +25,7 @@
         "spryker-shop/product-group-widget": "*",
         "spryker-shop/traceable-event-widget": "*",
         "spryker/code-sniffer": "*",
-        "spryker/container": "*",
+        "spryker/event-dispatcher": "*",
         "spryker/testify": "*"
     },
     "suggest": {
@@ -33,7 +36,7 @@
         "spryker-shop/newsletter-widget": "If you want to use components from module NewsletterWidget.",
         "spryker-shop/product-group-widget": "If you want to use components from module ProductGroupColorWidget or ProductGroupWidget",
         "spryker-shop/traceable-event-widget": "^1.5.0: If you want product cards and the tracking-details model to carry the product tracking details for the traceable events, and the product lists of the page reported as viewed (traceable-item-list-view-tracker molecule).",
-        "spryker/container": "If you want to use Twig Plugins"
+        "spryker/event-dispatcher": "If you want to wire the MemoizedIncludeEventDispatcherPlugin into the event dispatcher stack."
     },
     "autoload": {
         "psr-4": {

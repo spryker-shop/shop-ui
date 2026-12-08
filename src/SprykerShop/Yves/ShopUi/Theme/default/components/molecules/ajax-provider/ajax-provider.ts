@@ -1,4 +1,4 @@
-import { debug } from '../../../app/logger';
+import { debug, error } from '../../../app/logger';
 import Component from '../../../models/component';
 
 interface DynamicParams {
@@ -10,6 +10,7 @@ interface DynamicParams {
 
 export const EVENT_FETCHING = 'fetching';
 export const EVENT_FETCHED = 'fetched';
+const VIEWPORT_HEIGHT_HEADER = 'X-Viewport-Height';
 
 type Resolve = (value: any) => void;
 
@@ -38,13 +39,11 @@ export default class AjaxProvider extends Component {
      */
     readonly headers: Map<string, string> = new Map<string, string>();
 
-    /**
-     * Represents the request object used by the component to perform the fetch operation.
-     */
     readonly xhr: XMLHttpRequest;
     protected xhrStatusSuccessOk = 200;
     protected xhrStatusUnauthorized = 401;
     protected removeListeners: () => void;
+    protected eventHostListener: (() => void) | null = null;
 
     constructor() {
         super();
@@ -60,13 +59,24 @@ export default class AjaxProvider extends Component {
         }
 
         if (this.eventHost) {
-            document.addEventListener(this.eventHost, this.fetch.bind(this));
+            this.eventHostListener = () => {
+                this.fetch().catch((reason: unknown) =>
+                    error(`Ajax provider: the request to ${this.url} on "${this.eventHost}" failed (${reason}).`),
+                );
+            };
+            document.addEventListener(this.eventHost, this.eventHostListener);
+        }
+    }
+
+    connectedCallback(): void {
+        if (this.eventHost && this.eventHostListener) {
+            document.addEventListener(this.eventHost, this.eventHostListener);
         }
     }
 
     disconnectedCallback() {
-        if (this.eventHost) {
-            document.removeEventListener(this.eventHost, this.fetch.bind(this));
+        if (this.eventHost && this.eventHostListener) {
+            document.removeEventListener(this.eventHost, this.eventHostListener);
         }
     }
 
@@ -78,15 +88,17 @@ export default class AjaxProvider extends Component {
      */
 
     async fetch<T = string>(data?: any): Promise<T> {
-        if (
-            this.elementVisibilityChecker &&
-            !document.querySelector<HTMLElement>(`.${this.elementVisibilityChecker}`).offsetParent
-        ) {
+        if (this.elementVisibilityChecker && !this.isVisibilityCheckerShown()) {
             return;
         }
 
         debug(this.method, this.url, 'fetching...');
         this.isFetchingRequest = true;
+
+        if (this.hasAttribute('send-viewport-height')) {
+            this.headers.set(VIEWPORT_HEIGHT_HEADER, String(Math.round(window.innerHeight)));
+        }
+
         this.dispatchCustomEvent(EVENT_FETCHING);
 
         return new Promise<T>((resolve, reject) => {
@@ -109,6 +121,18 @@ export default class AjaxProvider extends Component {
             this.fetchEventsHandler(resolve, reject);
             this.xhr.send(data);
         });
+    }
+
+    protected isVisibilityCheckerShown(): boolean {
+        const visibilityChecker = document.querySelector<HTMLElement>(`.${this.elementVisibilityChecker}`);
+
+        if (!visibilityChecker) {
+            debug(this.url, `has no ".${this.elementVisibilityChecker}" element on the page, so it counts as hidden`);
+
+            return false;
+        }
+
+        return visibilityChecker.offsetParent !== null;
     }
 
     protected fetchEventsHandler(resolve: Resolve, reject: Reject): void {
@@ -170,9 +194,6 @@ export default class AjaxProvider extends Component {
         reject(new Error(`${this.method} ${this.url} request aborted`));
     }
 
-    /**
-     * Gets the url endpoint used to perform the ajax call to.
-     */
     get url(): string {
         const url = this.getAttribute('url');
 
@@ -192,51 +213,30 @@ export default class AjaxProvider extends Component {
         return `${url}${querySign}${queryStringParams.join('&')}`;
     }
 
-    /**
-     * Gets the request method.
-     */
     get method(): string {
         return this.getAttribute('method').toUpperCase();
     }
 
-    /**
-     * Gets the response type.
-     */
     get responseType(): XMLHttpRequestResponseType {
         return <XMLHttpRequestResponseType>this.getAttribute('response-type');
     }
 
-    /**
-     * Gets if the component performs the fetch operation after loading.
-     */
     get fetchOnLoad(): boolean {
         return this.hasAttribute('fetch-on-load');
     }
 
-    /**
-     * Gets if the component is currently fetching.
-     */
     get isFetching(): boolean {
         return this.isFetchingRequest;
     }
 
-    /**
-     * Gets events which should be dispatched after the fetch operation.
-     */
     get eventRevealer(): string | null {
         return this.getAttribute('event-revealer');
     }
 
-    /**
-     * Gets events which should trigger the fetch operation.
-     */
     get eventHost(): string | null {
         return this.getAttribute('event-host');
     }
 
-    /**
-     * Gets class name of container which give a condition of fetching necessity.
-     */
     get elementVisibilityChecker(): string | null {
         return this.getAttribute('element-visibility-checker-class-name');
     }

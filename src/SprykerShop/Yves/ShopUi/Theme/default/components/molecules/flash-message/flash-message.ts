@@ -13,14 +13,24 @@ export default class FlashMessage extends Component {
 
     protected init(): void {
         this.mapEvents();
-        window.setTimeout(() => this.showFor(this.defaultDuration));
+        window.setTimeout(() => (this.hasAttribute('persistent') ? this.show() : this.showFor(this.defaultDuration)));
     }
 
     protected mapEvents(): void {
         this.addEventListener('click', (event: Event) => this.onClick(event));
+        this.addEventListener('keydown', (event: KeyboardEvent) => this.onKeydown(event));
     }
 
     protected onClick(event: Event): void {
+        event.preventDefault();
+        this.hide();
+    }
+
+    protected onKeydown(event: KeyboardEvent): void {
+        if (event.key !== 'Enter' && event.key !== ' ') {
+            return;
+        }
+
         event.preventDefault();
         this.hide();
     }
@@ -30,7 +40,7 @@ export default class FlashMessage extends Component {
      * @param duration A number value which defines the period of time for which the flash message is shown.
      */
     showFor(duration: number) {
-        this.classList.add(`${this.name}--show`);
+        this.show();
         this.durationTimeoutId = window.setTimeout(() => this.hide(), duration);
     }
 
@@ -40,5 +50,9 @@ export default class FlashMessage extends Component {
     hide() {
         clearTimeout(this.durationTimeoutId);
         this.classList.remove(`${this.name}--show`);
+    }
+
+    protected show(): void {
+        this.classList.add(`${this.name}--show`);
     }
 }

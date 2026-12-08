@@ -1,4 +1,5 @@
 import Component from '../../../models/component';
+import { EVENT_VALUE_MORPHED } from '../../../models/fragments/events';
 import AutoNumeric from 'autonumeric';
 
 export const EVENT_FORMATTED_NUMBER = 'formattedNumber';
@@ -35,6 +36,11 @@ export default class FormattedNumberInput extends Component {
     protected mapInputEvents(): void {
         this.input.addEventListener('input', () => this.onInput());
         this.input.addEventListener('change', () => this.onChange());
+        this.input.addEventListener(EVENT_VALUE_MORPHED, () => this.onValueMorphed());
+    }
+
+    protected onValueMorphed(): void {
+        this.formattedInput.set(Number(this.hiddenInput.value));
     }
 
     protected onInput(): void {
@@ -82,16 +88,10 @@ export default class FormattedNumberInput extends Component {
         return this.hasAttribute('decimal-filling');
     }
 
-    /**
-     * Gets the current unformated value of the component.
-     */
     get unformattedValue(): number {
         return Number(this.formattedInput.getNumericString());
     }
 
-    /**
-     * Gets the number format configuration.
-     */
     get numberFormatConfig(): AutoNumeric.Options {
         return this.autoNumericConfig;
     }

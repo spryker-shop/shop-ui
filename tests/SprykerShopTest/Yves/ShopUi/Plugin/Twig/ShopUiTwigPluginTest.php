@@ -86,7 +86,7 @@ class ShopUiTwigPluginTest extends Unit
             ->willReturnCallback(function (TwigFunction $function) use (&$registeredFunctions): void {
                 $registeredFunctions[$function->getName()] = $function;
             });
-        $twigMock->expects($this->once())->method('addExtension');
+        $twigMock->expects($this->exactly(2))->method('addExtension');
 
         foreach ($configMethods as $methodName => $returnValue) {
             $this->tester->mockConfigMethod($methodName, $returnValue);
