@@ -117,6 +117,7 @@ class ShopUiTwigExtension extends TwigExtension
         return [
             'required' => ShopUiDefineTwigNode::REQUIRED_VALUE,
             'isQaEnabled' => $this->shopUiConfig->isQaAttributesEnabled(),
+            'isNativeLazyLoadingEnabled' => $this->shopUiConfig->isNativeLazyLoadingEnabled(),
         ];
     }
 

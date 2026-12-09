@@ -3,12 +3,20 @@ import ViewportIntersectionObserver, {
     EVENT_ELEMENT_IN_VIEWPORT,
 } from '../viewport-intersection-observer/viewport-intersection-observer';
 
+/**
+ * @deprecated JavaScript lazy loading will be removed in the next major release.
+ * Enable `ShopUiConstants::IS_NATIVE_LAZY_LOADING_ENABLED` to use browser-native lazy loading instead.
+ */
 export default class LazyImage extends Component {
     protected image: HTMLImageElement;
     protected background: HTMLElement;
     protected viewportIntersectionObserver: ViewportIntersectionObserver;
 
     protected init(): void {
+        if (this.hasAttribute('is-native-lazy-loading')) {
+            return;
+        }
+
         this.image = <HTMLImageElement>this.getElementsByClassName(`${this.jsName}__image`)[0];
         this.background = <HTMLElement>this.getElementsByClassName(`${this.jsName}__background`)[0];
         this.viewportIntersectionObserver = <ViewportIntersectionObserver>(

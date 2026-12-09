@@ -12,10 +12,18 @@
     isBackground: false,
     imageTitle: '',
     extraAttributes: {},
+    isNative: isNativeLazyLoadingEnabled | default(false),
+    isPriority: false,
+} %}
+
+{% define attributes = {
+    'is-native-lazy-loading': data.isNative,
 } %}
 
 {% block extraClass %}
-    js-viewport-intersection-observer__target
+    {% if not data.isNative %}
+        js-viewport-intersection-observer__target
+    {% endif %}
     {% if data.isBackground %}
         {{ config.name }}--background
     {% endif %}
@@ -30,49 +38,78 @@
     {% set imagePlaceholder = data.imagePlaceholder ?: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=' %}
     {% set imageTitle = data.imageTitle %}
     {% set extraAttributes = data.extraAttributes %}
-    {% set backgroundStyleAttribute = 'background-image:' ~ imagePlaceholder ~ '; ' ~ (extraAttributes.style ?? '') %}
+    {% set backgroundStyleAttribute = 'background-image: url(\'' ~ (imagePlaceholder | e('css')) ~ '\'); ' ~ (extraAttributes.style ?? '') %}
 
     {% block content %}
-        {% set fallbackImageClasses = imageExtraClasses %}
-        {% set fallbackBackgroundClasses = backgroundExtraClasses %}
-        {% set fallbackBackgroundStyleAttribute = 'background-image:' ~ imageSrc ~ '; ' ~ (extraAttributes.style ?? '') %}
+        {% if data.isNative %}
+            {% set nativeLazyLoadingAttributes = (data.isPriority
+                ? {loading: 'eager', fetchpriority: 'high', decoding: 'auto'}
+                : {loading: 'lazy', decoding: 'async'}) | merge(extraAttributes) %}
 
-        {% block imageContainer %}
-            {% if data.isBackground %}
-                {% block background %}
-                    <div class="{{ backgroundClasses }} {{ config.jsName }}__background {{ backgroundExtraClasses }}"
-                         data-background-image="url('{{ imageSrc | default(imagePlaceholder) }}')"
-                         title="{{ imageTitle }}"
-                        {{ component.renderAttributes(extraAttributes | merge({style: backgroundStyleAttribute})) }}></div>
-                {% endblock %}
-            {% else %}
-                {% block image %}
-                    <img itemprop="image" class="{{ imageClasses }} {{ config.jsName }}__image {{ imageExtraClasses }}"
-                         src="{{ imagePlaceholder }}"
-                         data-src="{{ imageSrc }}"
-                         alt="{{ imageTitle }}"
-                        {{ component.renderAttributes(extraAttributes) }}>
-                {% endblock %}
-            {% endif %}
-        {% endblock %}
-
-        {% block noScript %}
-            <noscript>
+            {% block nativeImageContainer %}
                 {% if data.isBackground %}
-                    {% block backgroundNoScript %}
-                        <div class="{{ backgroundClasses }} {{ fallbackBackgroundClasses }}"
-                             title="{{ imageTitle }}"
-                            {{ component.renderAttributes(extraAttributes | merge({style: fallbackBackgroundStyleAttribute})) }}></div>
+                    {% block nativeBackground %}
+                        <img class="{{ backgroundClasses }} {{ backgroundExtraClasses }}"
+                             src="{{ imageSrc | default(imagePlaceholder) }}"
+                             alt="{{ imageTitle }}"
+                            {{ component.renderAttributes(nativeLazyLoadingAttributes) }}>
                     {% endblock %}
                 {% else %}
-                    {% block imageNoScript %}
-                        <img class="{{ imageClasses }} {{ fallbackImageClasses }}"
-                             src="{{ imageSrc }}"
+                    {% block nativeImage %}
+                        <img itemprop="image" class="{{ imageClasses }} {{ imageExtraClasses }}"
+                             src="{{ imageSrc | default(imagePlaceholder) }}"
+                             alt="{{ imageTitle }}"
+                            {{ component.renderAttributes(nativeLazyLoadingAttributes) }}>
+                    {% endblock %}
+                {% endif %}
+            {% endblock %}
+        {% else %}
+            {#
+                @deprecated JavaScript lazy loading (placeholder + `data-src` / `data-background-image`)
+                will be removed in the next major release.
+                Enable `ShopUiConstants::IS_NATIVE_LAZY_LOADING_ENABLED` to use browser-native lazy loading instead.
+            #}
+            {% set fallbackImageClasses = imageExtraClasses %}
+            {% set fallbackBackgroundClasses = backgroundExtraClasses %}
+            {% set fallbackBackgroundStyleAttribute = 'background-image: url(\'' ~ (imageSrc | e('css')) ~ '\'); ' ~ (extraAttributes.style ?? '') %}
+
+            {% block imageContainer %}
+                {% if data.isBackground %}
+                    {% block background %}
+                        <div class="{{ backgroundClasses }} {{ config.jsName }}__background {{ backgroundExtraClasses }}"
+                             data-background-image="url('{{ (imageSrc | default(imagePlaceholder)) | e('css') }}')"
+                             title="{{ imageTitle }}"
+                            {{ component.renderAttributes(extraAttributes | merge({style: backgroundStyleAttribute})) }}></div>
+                    {% endblock %}
+                {% else %}
+                    {% block image %}
+                        <img itemprop="image" class="{{ imageClasses }} {{ config.jsName }}__image {{ imageExtraClasses }}"
+                             src="{{ imagePlaceholder }}"
+                             data-src="{{ imageSrc }}"
                              alt="{{ imageTitle }}"
                             {{ component.renderAttributes(extraAttributes) }}>
                     {% endblock %}
                 {% endif %}
-            </noscript>
-        {% endblock %}
+            {% endblock %}
+
+            {% block noScript %}
+                <noscript>
+                    {% if data.isBackground %}
+                        {% block backgroundNoScript %}
+                            <div class="{{ backgroundClasses }} {{ fallbackBackgroundClasses }}"
+                                 title="{{ imageTitle }}"
+                                {{ component.renderAttributes(extraAttributes | merge({style: fallbackBackgroundStyleAttribute})) }}></div>
+                        {% endblock %}
+                    {% else %}
+                        {% block imageNoScript %}
+                            <img class="{{ imageClasses }} {{ fallbackImageClasses }}"
+                                 src="{{ imageSrc }}"
+                                 alt="{{ imageTitle }}"
+                                {{ component.renderAttributes(extraAttributes) }}>
+                        {% endblock %}
+                    {% endif %}
+                </noscript>
+            {% endblock %}
+        {% endif %}
     {% endblock %}
 {% endblock %}

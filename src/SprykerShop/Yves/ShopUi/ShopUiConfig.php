@@ -135,4 +135,17 @@ class ShopUiConfig extends AbstractBundleConfig
     {
         return static::DEFERRED_INCLUDE_BATCH_SIZE;
     }
+
+    /**
+     * Specification:
+     * - Returns true when the `lazy-image` component renders images with the browser-native `loading="lazy"` attribute.
+     * - Background images are rendered as absolutely positioned images with the same attribute.
+     * - Returns false when images and backgrounds are lazy loaded by JavaScript via a placeholder.
+     *
+     * @api
+     */
+    public function isNativeLazyLoadingEnabled(): bool
+    {
+        return $this->get(ShopUiConstants::IS_NATIVE_LAZY_LOADING_ENABLED, false);
+    }
 }

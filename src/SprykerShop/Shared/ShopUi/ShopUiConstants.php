@@ -67,4 +67,14 @@ interface ShopUiConstants
      * @api
      */
     public const string IS_MEMOIZED_INCLUDE_DEBUG_HEADER_ENABLED = 'SHOP_UI:IS_MEMOIZED_INCLUDE_DEBUG_HEADER_ENABLED';
+
+    /**
+     * Specification:
+     * - When enabled, the `lazy-image` component renders images with the browser-native `loading="lazy"` attribute
+     *   instead of a placeholder that is swapped by JavaScript.
+     * - Background images are rendered as absolutely positioned images with the same attribute.
+     *
+     * @api
+     */
+    public const string IS_NATIVE_LAZY_LOADING_ENABLED = 'SHOP_UI:IS_NATIVE_LAZY_LOADING_ENABLED';
 }

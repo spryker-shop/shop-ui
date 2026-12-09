@@ -32,6 +32,8 @@ class ShopUiTwigExtensionTest extends Unit
 {
     protected const string GLOBAL_NAME_IS_QA_ENABLED = 'isQaEnabled';
 
+    protected const string GLOBAL_NAME_IS_NATIVE_LAZY_LOADING_ENABLED = 'isNativeLazyLoadingEnabled';
+
     protected const string GLOBAL_NAME_REQUIRED = 'required';
 
     protected const string LOCALE = 'en_US';
@@ -58,6 +60,26 @@ class ShopUiTwigExtensionTest extends Unit
         // Assert
         $this->assertArrayHasKey(static::GLOBAL_NAME_IS_QA_ENABLED, $globals);
         $this->assertFalse($globals[static::GLOBAL_NAME_IS_QA_ENABLED]);
+    }
+
+    public function testGetGlobalsExposesIsNativeLazyLoadingEnabledWhenEnabled(): void
+    {
+        // Act
+        $globals = $this->createExtension(true, isNativeLazyLoadingEnabled: true)->getGlobals();
+
+        // Assert
+        $this->assertArrayHasKey(static::GLOBAL_NAME_IS_NATIVE_LAZY_LOADING_ENABLED, $globals);
+        $this->assertTrue($globals[static::GLOBAL_NAME_IS_NATIVE_LAZY_LOADING_ENABLED]);
+    }
+
+    public function testGetGlobalsExposesIsNativeLazyLoadingEnabledWhenDisabled(): void
+    {
+        // Act
+        $globals = $this->createExtension(true, isNativeLazyLoadingEnabled: false)->getGlobals();
+
+        // Assert
+        $this->assertArrayHasKey(static::GLOBAL_NAME_IS_NATIVE_LAZY_LOADING_ENABLED, $globals);
+        $this->assertFalse($globals[static::GLOBAL_NAME_IS_NATIVE_LAZY_LOADING_ENABLED]);
     }
 
     public function testGetGlobalsExposesRequiredPlaceholderUsedByDefineTag(): void
@@ -426,12 +448,14 @@ class ShopUiTwigExtensionTest extends Unit
     protected function createExtension(
         bool $isQaEnabled,
         string $locale = self::LOCALE,
-        ?AssetsUrlProviderInterface $assetsUrlProvider = null
+        ?AssetsUrlProviderInterface $assetsUrlProvider = null,
+        bool $isNativeLazyLoadingEnabled = false
     ): ShopUiTwigExtension {
         $localeClientMock = $this->createMock(ShopUiToLocaleClientInterface::class);
         $localeClientMock->method('getCurrentLocale')->willReturn($locale);
         $shopUiConfigMock = $this->createMock(ShopUiConfig::class);
         $shopUiConfigMock->method('isQaAttributesEnabled')->willReturn($isQaEnabled);
+        $shopUiConfigMock->method('isNativeLazyLoadingEnabled')->willReturn($isNativeLazyLoadingEnabled);
 
         return new ShopUiTwigExtension($localeClientMock, $shopUiConfigMock, $assetsUrlProvider);
     }
