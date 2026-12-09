@@ -3,9 +3,17 @@
 /**
  * Returns column ratio in relation to columns count.
  * @param {Number} $column
+ * Pass $gap to get the column width inside a container with a column gap,
+ * so that columns spanning $columns in total plus the gaps between them fill the row exactly.
+ * @param {Number} $column
  * @param {Number} $columns [$setting-grid-columns]
+ * @param {Number|String} $gap [null]
  * @return {Number}
  */
-@function helper-grid-span($column, $columns: $setting-grid-columns) {
-    @return calc((100% / #{$columns}) * #{$column});
+@function helper-grid-span($column, $columns: $setting-grid-columns, $gap: null) {
+    @if $gap == null {
+        @return calc((100% / #{$columns}) * #{$column});
+    }
+
+    @return calc((100% + #{$gap}) / #{$columns} * #{$column} - #{$gap});
 }

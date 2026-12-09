@@ -7,7 +7,8 @@
 /**
  * Provides global class names for the custom responsive grid system with flexible columns
  * and configurable columns count, container with maximum content width
- * and modifiers for alignment.
+ * and modifiers for alignment and spacing ("with-gutter" for column padding,
+ * "with-gap" for a gap between columns and rows).
  * Grid system parameters can be customized in grid settings file.
  */
 @mixin basic-grid() {
@@ -19,9 +20,7 @@
     }
 
     .col {
-        @include helper-ui-clearfix;
-        float: left;
-        display: block;
+        --grid-gap: 0%;
         flex-grow: 0;
         flex-basis: auto;
 
@@ -29,8 +28,8 @@
             @include helper-breakpoint-media-min(helper-breakpoint-edge-min($edges)) {
                 @for $column from 1 through $setting-grid-columns {
                     &--#{$breakpoint}-#{$column} {
-                        width: helper-grid-span($column);
-                        min-width: helper-grid-span($column);
+                        width: helper-grid-span($column, $gap: var(--grid-gap));
+                        min-width: helper-grid-span($column, $gap: var(--grid-gap));
                     }
 
                     &--#{$breakpoint}-auto-width {
@@ -85,8 +84,6 @@
     }
 
     .grid {
-        @include helper-ui-clearfix;
-        clear: both;
         display: flex;
         flex-flow: row wrap;
         align-items: flex-start;
@@ -152,6 +149,14 @@
 
         &--with-gutter {
             margin: 0 (-$setting-grid-gutter);
+        }
+
+        &--gap {
+            gap: $setting-grid-gap;
+
+            &:not(.grid--column) > .col {
+                --grid-gap: #{$setting-grid-gap};
+            }
         }
 
         &.container {

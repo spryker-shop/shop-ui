@@ -1,3 +1,6 @@
+@use 'sass:map';
+@use 'spacing' as *;
+
 /**
  * Defines grid system columns count.
  */
@@ -12,3 +15,8 @@ $setting-grid-max-width: 1160px !default;
  * Defines gutters' size for grid "with-gutter" modifier.
  */
 $setting-grid-gutter: 0 !default;
+
+/**
+ * Defines gap size (between columns and rows) for grid "with-gap" modifier.
+ */
+$setting-grid-gap: map.get($setting-spacing, big) !default;
