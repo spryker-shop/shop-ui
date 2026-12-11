@@ -146,6 +146,14 @@ class FragmentDeclarationReader implements FragmentDeclarationReaderInterface
             return $this->createIneligibleDeclaration(static::REASON_NON_CONSTANT_FRAGMENT);
         }
 
+        return $this->readFragmentHash($value);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function readFragmentHash(ArrayExpression $value): array
+    {
         $invalidHashReason = $this->findInvalidHashReason($value);
 
         if ($invalidHashReason !== null) {
@@ -164,6 +172,16 @@ class FragmentDeclarationReader implements FragmentDeclarationReaderInterface
                 : $this->readDeferDeclaration($declaredModes[MemoizedIncludeNode::MODE_DEFER]);
         }
 
+        return $this->readMemoDeclaration($declaredModes);
+    }
+
+    /**
+     * @param array<string, \Twig\Node\Expression\AbstractExpression> $declaredModes
+     *
+     * @return array<string, mixed>
+     */
+    protected function readMemoDeclaration(array $declaredModes): array
+    {
         $isHashedByArguments = $this->isConstantTrue($declaredModes[MemoizedIncludeNode::MODE_MEMO]);
         $memoMode = $isHashedByArguments ? MemoizedIncludeNode::MODE_MEMO : MemoizedIncludeNode::MODE_MEMO_SUBJECT;
         $memoSubject = $declaredModes[MemoizedIncludeNode::MODE_MEMO];
