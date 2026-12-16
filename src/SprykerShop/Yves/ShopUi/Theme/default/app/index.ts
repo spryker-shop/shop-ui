@@ -28,9 +28,20 @@ function dispatchCustomEvent(name: string, detail: any = {}): void {
     document.dispatchEvent(event);
 }
 
+function reportError(err: unknown): void {
+    dispatchCustomEvent(config().events.error, err);
+}
+
 function mountComponent(component: Component): void {
-    component.mountCallback();
-    component.markAsMounted();
+    try {
+        component.mountCallback();
+    } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+
+        reportError(new Error(`${component.name} failed to mount\n${message}`, { cause: err }));
+    } finally {
+        component.markAsMounted();
+    }
 }
 
 function isComponent(element: Element): boolean {
@@ -43,31 +54,22 @@ function isComponent(element: Element): boolean {
 
 async function mountComponents(): Promise<void> {
     const promises: Array<Promise<Element[]>> = getCandidates().map((candidate: Candidate) => candidate.define());
-    const elements: Element[][] = await Promise.all(promises);
+    const results: Array<PromiseSettledResult<Element[]>> = await Promise.allSettled(promises);
 
-    elements.forEach((elementSet: Element[]) =>
-        elementSet
+    results.forEach((result: PromiseSettledResult<Element[]>) => {
+        if (result.status === 'rejected') {
+            reportError(result.reason);
+
+            return;
+        }
+
+        result.value
             .filter((element: Element) => isComponent(element))
             .filter((component: Component) => !component.isMounted)
-            .forEach((component: Component) => mountComponent(component)),
-    );
+            .forEach((component: Component) => mountComponent(component));
+    });
 }
 
-/**
- * Defines all the webcomponents and mounts all the Spryker components registered in the application.
- * Fires events according to the application status.
- *
- * @remarks
- * This function must be invoked after setup() as it relies on the initial configuration.
- * This function should be invoked on DOMContentLoaded or following event as DOM must be loaded to mount Spryker
- * componets.
- *
- * @event components-mount (config().events.mount) Fired when all components has been succesfully mounted.
- * @event application-bootstrap (config().events.bootstrap) Fired only once, when all components has been succesfully
- * mounted for the first time and application bootstrap is completed.
- * @event application-error (config().events.error) Fired when an error occours during the mounting process.
- * @returns Void promise as the mounting process is asyncronous.
- */
 export async function mount(): Promise<void> {
     try {
         await mountComponents();
