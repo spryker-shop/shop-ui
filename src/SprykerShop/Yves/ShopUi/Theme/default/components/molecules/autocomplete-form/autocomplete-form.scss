@@ -27,6 +27,11 @@
             }
         }
 
+        &__suggestions--scrollable {
+            max-height: 18rem;
+            overflow-y: auto;
+        }
+
         @content;
     }
 }

@@ -13,6 +13,7 @@
     suggestionsUrl: required,
     placeholder: 'autocomplete.placeholder',
     showCleanButton: false,
+    isSuggestionsScrollable: false,
 } %}
 
 {% define attributes = {
@@ -76,6 +77,6 @@
     {% endblock %}
 
     {% block suggestions %}
-        <div class="box is-hidden {{ config.name }}__suggestions {{ config.jsName }}__suggestions {{ config.jsName }}__suggestions-{{data.id}}"></div>
+        <div class="box is-hidden {{ config.name }}__suggestions {% if data.isSuggestionsScrollable %}{{ config.name }}__suggestions--scrollable {% endif %}{{ config.jsName }}__suggestions {{ config.jsName }}__suggestions-{{data.id}}"></div>
     {% endblock %}
 {% endblock %}
