@@ -84,8 +84,19 @@ export default class SuggestSearch extends Component {
             'blur',
             debounce(() => this.onInputFocusOut(), this.debounceDelay),
         );
+        this.searchInput.addEventListener('input', () => this.onInput());
         this.searchInput.addEventListener('focus', () => this.onInputFocusIn());
         this.searchInput.addEventListener('click', () => this.onInputClick());
+    }
+
+    protected onInput(): void {
+        if (!this.hint || this.getSearchValue().length < this.lettersTrashold) {
+            this.setHintValue('');
+
+            return;
+        }
+
+        this.updateHintInput();
     }
 
     protected async onInputKeyUp(): Promise<void> {
@@ -135,9 +146,6 @@ export default class SuggestSearch extends Component {
             case 'ArrowRight':
                 this.onArrowRight();
                 break;
-            case 'Backspace':
-                this.onBackspace();
-                break;
         }
     }
 
@@ -150,7 +158,7 @@ export default class SuggestSearch extends Component {
     }
 
     protected onTab(event: KeyboardEvent): boolean {
-        if (!this.hint) {
+        if (!this.hint || !this.hintInput.value) {
             return false;
         }
 
@@ -159,6 +167,7 @@ export default class SuggestSearch extends Component {
         }
 
         this.searchInput.value = this.hint;
+        this.updateHintInput();
         event.preventDefault();
 
         return false;
@@ -194,6 +203,9 @@ export default class SuggestSearch extends Component {
         }
     }
 
+    /**
+     * @deprecated Not called anymore, the hint is updated on the input event. Use `onInput()` instead.
+     */
     protected onBackspace(): void {
         if (!!this.searchInput.value) {
             this.setHintValue('');
